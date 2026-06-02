@@ -1,6 +1,6 @@
 # Job Finder
 
-A browser-only React app that searches job listings, scores each one against **your** resume + preferences with Claude, and ranks them by fit. Runs entirely on your machine — your resume and API keys never leave your browser except to call the APIs directly.
+A browser-only React app that searches job listings, scores each one against **your** resume + preferences with Claude, and ranks them by fit. 
 
 ## What it does
 
@@ -13,10 +13,10 @@ A browser-only React app that searches job listings, scores each one against **y
 
 - **Two job sources**: Adzuna (instant API) and LinkedIn (via Apify scraper). Use either or both.
 - **Smart scoring**: Claude scores each job against your resume + preferences.
-- **Pre-filter**: obvious dealbreakers (clearance-required, senior/staff, academic, sales) are caught by regex before spending tokens. Customizable in `src/api/prescreen.js`.
-- **Parallel scoring**: jobs scored 5 at a time — fast.
+- **Pre-filter**: dealbreakers (senior/staff, academic, sales) are caught by regex before spending tokens. Customizable in `src/api/prescreen.js`.
+- **Parallel scoring**: jobs scored 5 at a time 
 - **Caching**: scores are cached, so re-running a search is free for jobs already seen.
-- **Remote handling**: Local / Remote-only / Local + Remote modes. Remote searches go nationwide so remote jobs with a far-away HQ still surface.
+- **Remote handling**: Local / Remote-only / Local + Remote modes.
 - **Applied tracking**: mark jobs applied; they persist across sessions.
 - **Not interested**: dismiss jobs so they don't reappear in future searches.
 - **Resume tailoring**: for jobs scored 75+, generate JD-specific bullet rewordings and keyword suggestions.
@@ -52,7 +52,7 @@ You need at minimum Adzuna + Anthropic. Apify is optional (for LinkedIn).
 - Create an app, copy the **App ID** and **App Key**
 - Free tier: 250 calls/day
 
-### 2. Anthropic (required, ~cheap)
+### 2. Anthropic (required)
 
 - Get a key at https://console.anthropic.com/settings/keys
 - Uses Claude Haiku 4.5 — a typical search costs a few cents
@@ -66,13 +66,7 @@ You need at minimum Adzuna + Anthropic. Apify is optional (for LinkedIn).
 ### Fill in `.env.local`
 
 ```
-VITE_ADZUNA_APP_ID=your_adzuna_app_id
-VITE_ADZUNA_APP_KEY=your_adzuna_app_key
-VITE_ANTHROPIC_API_KEY=your_anthropic_key
-VITE_APIFY_TOKEN=your_apify_token   # optional, only for LinkedIn source
-```
 
-> **Security note:** keys ship in client JS at build time and `.env.local` is gitignored. This is a personal/local tool — **don't deploy it publicly**, since that would expose your keys.
 
 ## Saving your preferences
 
