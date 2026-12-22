@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { daysAgo, getCachedTailor, cacheTailor, inputsHash } from '../api/storage.js'
 import { tailorResume } from '../api/claude.js'
+import { buildClaudePrompt, copyText } from '../api/handoff.js'
 
 const VERDICT_COLOR = {
   apply_now: '#1a7f37',
@@ -33,6 +34,16 @@ export default function JobCard({ job, appliedAt, onToggleApplied, onDismiss, re
   const [tailor, setTailor] = useState(null)
   const [tailorState, setTailorState] = useState('idle') // idle | loading | ready | error
   const [tailorError, setTailorError] = useState('')
+  const [handoff, setHandoff] = useState('idle') // idle | copied | failed
+  const [promptText, setPromptText] = useState('')
+
+  // Copy a ready-made prompt for the resume-tailor skill. The user pastes it into
+  // Claude Code (or claude.ai), which builds the resume and updates the tracker.
+  async function handleSendToClaude() {
+    const text = buildClaudePrompt(job)
+    setPromptText(text)
+    setHandoff((await copyText(text)) ? 'copied' : 'failed')
+  }
 
   async function handleTailor() {
     setTailorState('loading')
@@ -61,7 +72,7 @@ export default function JobCard({ job, appliedAt, onToggleApplied, onDismiss, re
       <header>
         <div className="job-meta">
           <div className="job-title">
-            <a href={job.url} target="_blank" rel="noreferrer">{job.title}</a>
+            {job.url ? <a href={job.url} target="_blank" rel="noreferrer">{job.title}</a> : job.title}
           </div>
           <div className="job-sub">
             {job.company} · {job.location}
@@ -126,7 +137,28 @@ export default function JobCard({ job, appliedAt, onToggleApplied, onDismiss, re
         )}
         {tailorState === 'loading' && <span className="hint">Tailoring…</span>}
         {tailorState === 'error' && <span className="hint" style={{ color: '#cf222e' }}>Tailor failed: {tailorError}</span>}
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={handleSendToClaude}
+          title="Copy a prompt for the resume-tailor skill, then paste it into Claude Code or claude.ai"
+        >
+          {handoff === 'copied' ? 'Copied ✓' : 'Send to Claude'}
+        </button>
       </div>
+
+      {handoff === 'copied' && (
+        <div className="hint handoff-note">
+          Prompt copied. Paste it into a Claude Code session (or{' '}
+          <a href="https://claude.ai/new" target="_blank" rel="noreferrer">claude.ai</a>, if the skill is installed there) to build the resume and update your tracker.
+        </div>
+      )}
+      {handoff === 'failed' && (
+        <div className="handoff-note">
+          <div className="hint">Couldn't copy automatically. Select the text below and copy it:</div>
+          <textarea rows={8} readOnly value={promptText} onFocus={(e) => e.target.select()} />
+        </div>
+      )}
 
       {tailor && tailorState === 'ready' && (
         <div className="tailor-output">

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import ResumeInput from './components/ResumeInput.jsx'
 import FilterPanel from './components/FilterPanel.jsx'
 import JobList from './components/JobList.jsx'
+import ManualJobInput from './components/ManualJobInput.jsx'
+import { normalizeManualJob, loadManualJobs, saveManualJobs } from './api/handoff.js'
 import { searchJobs as searchAdzuna } from './api/adzuna.js'
 import { searchJobs as searchApify } from './api/apify.js'
 import { scoreJobs } from './api/claude.js'
@@ -90,6 +92,13 @@ export default function App() {
   const [error, setError] = useState('')
   const [appliedMap, setAppliedMap] = useState({})
   const [dismissed, setDismissed] = useState(() => new Set())
+  // Jobs added by hand live apart from search results, so a new search doesn't wipe them.
+  const [manualJobs, setManualJobs] = useState(() => loadManualJobs())
+  const [addingManual, setAddingManual] = useState(false)
+
+  useEffect(() => {
+    saveManualJobs(manualJobs)
+  }, [manualJobs])
 
   useEffect(() => {
     setAppliedMap(loadAppliedMap())
@@ -120,6 +129,37 @@ export default function App() {
     markDismissed(sig)
     setDismissed((prev) => new Set(prev).add(sig))
     setJobs((prev) => prev.filter((j) => jobSignature(j) !== sig))
+    setManualJobs((prev) => prev.filter((j) => jobSignature(j) !== sig))
+  }
+
+  // Score a hand-entered posting through the same prescreen + Claude path as search
+  // results. Returns true on success so the form can clear itself.
+  async function handleAddManual(form) {
+    if (!resumeText.trim()) {
+      setError('Add a resume first (upload PDF or paste text).')
+      return false
+    }
+    setError('')
+    setAddingManual(true)
+    try {
+      const job = normalizeManualJob(form)
+      const { scored } = await scoreJobs({
+        resumeText,
+        preferencesText: preferences,
+        jobs: [job],
+        tokenBudget: filters.tokenBudget,
+      })
+      if (!scored.length) throw new Error('Scoring returned no result.')
+      // A re-added posting replaces its old entry (same id) instead of duplicating it.
+      setManualJobs((prev) => [scored[0], ...prev.filter((j) => j.id !== job.id)])
+      return true
+    } catch (err) {
+      console.error('[manual] error:', err)
+      setError(`[manual] ${err.name || 'Error'}: ${err.message}`)
+      return false
+    } finally {
+      setAddingManual(false)
+    }
   }
 
   useEffect(() => {
@@ -219,6 +259,12 @@ export default function App() {
     }
   }
 
+  // Manual jobs and search results share one ranked list.
+  const searchIds = new Set(jobs.map((j) => j.id))
+  const allJobs = [...manualJobs.filter((j) => !searchIds.has(j.id)), ...jobs].sort(
+    (a, b) => (b.score ?? 0) - (a.score ?? 0)
+  )
+
   return (
     <div className="app">
       <header className="app-header">
@@ -245,10 +291,12 @@ export default function App() {
 
       <FilterPanel filters={filters} onChange={setFilters} onSearch={handleSearch} searching={searching} />
 
+      <ManualJobInput onAdd={handleAddManual} busy={addingManual} />
+
       {error && <div className="error">{error}</div>}
 
       <JobList
-        jobs={jobs}
+        jobs={allJobs}
         progress={progress}
         appliedMap={appliedMap}
         onToggleApplied={toggleApplied}
