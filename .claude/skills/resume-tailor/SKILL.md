@@ -7,7 +7,7 @@ description: End-to-end job-application pipeline. Use whenever the user pastes a
 
 This skill takes a job posting from paste to a finished, reviewed, one-page resume in Google Drive, keeps a master resume current, and logs each application in a tracker sheet. It runs end to end without stopping for approval: it stops only for facts it needs from the user, and collects those as questions at the end.
 
-This skill ships inside the job-finder repo (`.claude/skills/resume-tailor/`), so it loads whenever Claude Code runs in that folder, or in any folder if the user linked it into `~/.claude/skills/` (see README). Job-finder's **Send to Claude** button copies a prompt that starts "Use the resume-tailor skill on this job posting"; treat a prompt like that as a new posting for the pipeline below, and the job-finder score it carries as a hint only.
+This skill ships inside the job-finder repo (`.claude/skills/resume-tailor/`), so it loads whenever Claude Code runs in that folder. Job-finder's **Send to Claude** button copies a prompt that starts "Use the resume-tailor skill on this job posting"; treat a prompt like that as a new posting for the pipeline below, and the job-finder score it carries as a hint only.
 
 Everything personal (contact details, Drive IDs, job preferences, personal content rules) lives in `profile.md` next to this file. **Read `profile.md` first, every time.** `profile.md` and the `personal/` folder are gitignored: they hold one user's private data and never get committed. `profile.example.md` is the blank template that is committed. Personal working files (that user's own resume specs, notes) go in `personal/`, never in `examples/`.
 

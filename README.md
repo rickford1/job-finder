@@ -83,7 +83,7 @@ VITE_APIFY_TOKEN=your-apify-token   # optional, only for LinkedIn
 Two ways your preferences persist:
 
 1. **Automatic (per-browser):** anything you type in the Preferences box is saved to your browser's localStorage and reloads next time.
-2. **Durable file (recommended):** copy `public/preferences.example.txt` to `public/preferences.local.txt` and put your real preferences there. The app loads it on startup, and it's gitignored so it stays private. Click **"Reload from file"** in the app to re-pull after editing. This survives cache clears and is easy to back up or move between machines.
+2. **Durable file (recommended):** copy `public/preferences.example.txt` to `public/preferences.local.txt` and put your real preferences there. The app loads it on startup. Click **"Reload from file"** in the app to re-pull after editing. This survives cache clears and is easy to back up or move between machines.
 
 ## Usage
 
@@ -107,25 +107,14 @@ Job Finder finds and ranks jobs. Building the actual resume happens in a Claude 
 **How to use it:**
 
 1. Click **Send to Claude** on a job card. A prompt is copied to your clipboard with the role, company, link, location, the full description, and Job Finder's quick score and gaps.
-2. Paste it into a Claude Code session (started in the job-finder folder for Option A, or anywhere for Option B; see Setup) and press enter. Claude asks before writing to your Drive.
+2. Paste it into a Claude Code session started in the job-finder folder and press enter. Claude asks before writing to your Drive.
 3. Claude replies with links to the new resume and the updated tracker.
-
-You can also paste the prompt into [claude.ai](https://claude.ai/new) if you've uploaded the skill there, though building the .docx resume needs Python and works most reliably in Claude Code.
 
 **Setup (once):**
 
-- The skill ships with this repo in `.claude/skills/resume-tailor/`. Pick one way to run it:
-  - **Option A: from the job-finder folder (nothing to install).** Start Claude Code in this folder (`cd job-finder && claude`) and the skill loads automatically. Paste Send to Claude prompts there.
-  - **Option B: from any folder.** Link the skill into your personal skills folder once, so it loads in every Claude Code session, wherever you start it:
-
-    ```bash
-    mkdir -p ~/.claude/skills
-    ln -s "$(pwd)/.claude/skills/resume-tailor" ~/.claude/skills/resume-tailor   # run from the job-finder folder
-    ```
-
-    It's a link, not a copy: `git pull` updates it, and both options share the same settings file. On Windows (no `ln -s`), copy the folder to `%USERPROFILE%\.claude\skills\resume-tailor` instead, and re-copy after updates. To undo, delete the link: `rm ~/.claude/skills/resume-tailor`.
-- On first use the skill asks for your details, creates a `Claude-Resumes` folder in your Drive with a master resume, and saves your settings to `.claude/skills/resume-tailor/profile.md`. That file and the skill's `personal/` folder are gitignored, so your contact details and resume specs never get committed.
-- Connect **Google Drive** (and **Google Sheets** for the tracker) in claude.ai → Settings → Connectors. Claude Code uses the same connectors when you're signed in with your Claude account.
+- Connect **Google Drive** (and **Google Sheets** for the tracker) in claude.ai → Settings → Connectors. Claude Code uses these connectors when you're signed in with your Claude account.
+- The skill ships with this repo in `.claude/skills/resume-tailor/`. Start Claude Code in the job-finder folder (`cd job-finder && claude`) and it loads automatically; nothing to install.
+- On first use the skill asks for your details, creates a `Claude-Resumes` folder in your Drive with a master resume, and saves your settings to `.claude/skills/resume-tailor/profile.md`.
 
 **Notes:**
 

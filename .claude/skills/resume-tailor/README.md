@@ -11,10 +11,7 @@ Paste a job posting into Claude Code and this skill scores how well you fit it, 
 
 ## Install
 
-It ships with the job-finder repo. Two ways to run it:
-
-- **Option A:** run `claude` from the job-finder folder and the skill loads automatically.
-- **Option B:** to use it from any folder, link it into your personal skills once (from the job-finder folder): `ln -s "$(pwd)/.claude/skills/resume-tailor" ~/.claude/skills/resume-tailor`. It's a link, so `git pull` keeps it current and both options share one `profile.md`. On Windows, copy the folder to `%USERPROFILE%\.claude\skills\resume-tailor` instead.
+It ships with the job-finder repo. Run `claude` from the job-finder folder and the skill loads automatically.
 
 ## First use
 
@@ -26,7 +23,7 @@ After that, just paste postings. You can also say "review my resume", or "I appl
 
 - `SKILL.md`: the workflow Claude follows.
 - `profile.example.md`: blank settings template (committed). Claude copies it to `profile.md` on first use.
-- `profile.md` and `personal/`: your own settings and resume specs. Both are gitignored, so they never get committed.
+- `profile.md` and `personal/`: your own settings and resume specs.
 - `build_docx.py`: builds the formatted .docx that Drive converts to a Google Doc.
 - `references/review.md`: the recruiter-style review checklist.
 - `examples/example.json`: a sample resume spec for a made-up person.
