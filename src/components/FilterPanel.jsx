@@ -6,13 +6,13 @@ export default function FilterPanel({ filters, onChange, onSearch, searching }) 
     <section className="panel">
       <h2>Search filters</h2>
       <div className="grid">
-        <label>
-          Keywords
-          <input
-            type="text"
+        <label className="span-2">
+          Keywords <span className="muted">(one query per line — each is searched separately, results merged)</span>
+          <textarea
+            rows={5}
             value={filters.what}
             onChange={(e) => update({ what: e.target.value })}
-            placeholder="robotics ROS rust"
+            placeholder={'robotics engineer\nmechatronics engineer\nembedded systems engineer'}
           />
         </label>
         <label>

@@ -26,7 +26,14 @@ const DEFAULT_PREFERENCES = `- Based in [your city/state]. Open to [remote/hybri
 - [Any other context the scorer should weight: visa status, salary floor, must-haves].`
 
 const DEFAULT_FILTERS = {
-  what: 'software engineer',
+  // One query per line. Each is searched separately and the results merged, so a
+  // multi-disciplinary candidate isn't squeezed into a single keyword. Edit freely.
+  what: `robotics engineer
+mechatronics engineer
+autonomy engineer
+embedded systems engineer
+controls engineer
+forward deployed engineer`,
   where: '',
   distance: 25,
   resultsPerPage: 25,
@@ -34,6 +41,18 @@ const DEFAULT_FILTERS = {
   remoteMode: 'local',
   source: 'adzuna',
   tokenBudget: 200000,
+}
+
+// Apify runs cost money per query (each is a separate Actor run). Send all of the
+// user's keyword lines to LinkedIn, capped at this ceiling as a runaway-cost guard.
+const APIFY_MAX_QUERIES = 12
+
+// Split the keyword box into individual queries. One per line, or comma-separated.
+function parseQueries(what) {
+  return String(what || '')
+    .split(/[\n,]+/)
+    .map((q) => q.trim())
+    .filter(Boolean)
 }
 
 // Fetch the user's gitignored preferences file. Returns trimmed text, or null if
@@ -135,21 +154,39 @@ export default function App() {
     setProgress(null)
     const source = filters.source || 'adzuna'
     let stage = source
+
+    // Run one search per query line, in parallel, and flatten the successful ones.
+    // A single failed query (e.g. a typo'd keyword) doesn't sink the whole search.
+    const queries = parseQueries(filters.what)
+    async function runQueries(searchFn, queryList) {
+      const settled = await Promise.allSettled(
+        queryList.map((what) => searchFn({ ...filters, what }))
+      )
+      return settled.filter((s) => s.status === 'fulfilled').flatMap((s) => s.value)
+    }
+    const fetchAdzunaAll = () => runQueries(searchAdzuna, queries)
+    const fetchApifyAll = () => runQueries(searchApify, queries.slice(0, APIFY_MAX_QUERIES))
+
     try {
+      if (!queries.length) {
+        setError('Add at least one search keyword (one query per line).')
+        return
+      }
       let raw = []
       if (source === 'adzuna') {
-        raw = await searchAdzuna(filters)
+        raw = await fetchAdzunaAll()
       } else if (source === 'apify') {
-        raw = await searchApify(filters)
+        raw = await fetchApifyAll()
       } else if (source === 'both') {
-        const [adz, lkd] = await Promise.allSettled([searchAdzuna(filters), searchApify(filters)])
+        const [adz, lkd] = await Promise.allSettled([fetchAdzunaAll(), fetchApifyAll()])
         if (adz.status === 'fulfilled') raw = raw.concat(adz.value)
         if (lkd.status === 'fulfilled') raw = raw.concat(lkd.value)
         if (adz.status === 'rejected' && lkd.status === 'rejected') {
           throw new Error(`Both sources failed. Adzuna: ${adz.reason?.message}. Apify: ${lkd.reason?.message}`)
         }
-        raw = dedupeJobs(raw)
       }
+      // Multiple queries overlap, so always dedupe (not just for the "both" case).
+      raw = dedupeJobs(raw)
       if (!raw.length) {
         setError(`No jobs returned from ${source}. Try broader keywords or larger distance.`)
         return

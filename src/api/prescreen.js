@@ -17,8 +17,40 @@ const ACTIVE_CLEARANCE_PATTERNS = [
 const STAFF_SENIOR_PATTERNS = [
   /\b(?:staff|principal|chief|director\s+of|head\s+of|vp\s+of)\s+(?:software|robotics|systems|hardware|engineering|mechanical|electrical)\s+engineer\b/i,
   /\b(?:senior|sr\.?)\s+(?:staff|principal)\s+engineer\b/i,
-  /\b(?:10|12|15)\+?\s*years?\s+(?:of\s+)?(?:experience|exp)\b/i,
 ]
+
+// Early-career IC search: titles that signal senior, lead, or management level.
+// Matched against the job TITLE only (see prescreenJob), never the description, so
+// a stray "senior" in the body text doesn't wrongly kill an otherwise junior role.
+const SENIOR_TITLE_PATTERNS = [
+  /\b(?:senior|sr\.?|principal|lead|distinguished)\b/i,
+  // "Staff Engineer" is senior, but FFRDC "Associate Staff" (MIT LL, JHU APL) is an
+  // entry-level title, so don't flag "staff" when it's preceded by "associate".
+  /(?<!associate\s)\bstaff\b/i,
+  /\b(?:manager|mgr\.?|director|head|chief|vp|vice\s+president)\b/i,
+]
+
+// Early-career candidate: flag any posting demanding MORE years than this.
+// Bump it up if you want to see more senior stretch-roles, down to be stricter.
+const MAX_YEARS_EXPERIENCE = 4
+
+// Scan a posting for a required years-of-experience floor. Matches phrasings like
+// "5+ years", "5-7 years", "minimum of 6 years", "at least 5 years of experience".
+// Only counts a number if "experience"/"exp" appears shortly after it, so "5 years
+// ago" or "5 year warranty" don't trip it. Returns the highest floor found, or 0.
+function requiredYears(text) {
+  const re = /(\d{1,2})\s*(?:\+|to|-|–|—)?\s*(?:\d{1,2})?\s*years?\b/gi
+  let max = 0
+  let m
+  while ((m = re.exec(text)) !== null) {
+    const tail = text.slice(m.index, m.index + 60).toLowerCase()
+    if (/exp|experience/.test(tail)) {
+      const n = parseInt(m[1], 10)
+      if (!Number.isNaN(n) && n > max) max = n
+    }
+  }
+  return max
+}
 
 const FACULTY_PATTERNS = [
   /\b(?:assistant|associate|full)\s+professor\b/i,
@@ -66,6 +98,42 @@ const RULES = [
 // Run all rules on a job. Returns a pre-score object if any rule triggers, else null.
 export function prescreenJob(job) {
   const haystack = `${job.title || ''}\n${job.description || ''}`
+
+  // Years-of-experience cap: needs numeric comparison, so it runs before the regex rules.
+  const years = requiredYears(haystack)
+  if (years > MAX_YEARS_EXPERIENCE) {
+    const msg = `Requires ~${years}+ years of experience (over the ${MAX_YEARS_EXPERIENCE}-year cap for an early-career search).`
+    return {
+      score: 20,
+      verdict: 'dealbreaker',
+      reasoning: `Pre-filtered without calling Claude. ${msg}`,
+      matched_skills: [],
+      gaps: [`${years}+ years experience required`],
+      dealbreakers: [msg],
+      usage: {},
+      prescreened: true,
+    }
+  }
+
+  // Seniority by title: early-career IC search, so drop postings whose TITLE signals
+  // senior/lead/management level. Title only (not description) to avoid false hits.
+  const title = job.title || ''
+  for (const re of SENIOR_TITLE_PATTERNS) {
+    if (re.test(title)) {
+      const msg = `Title signals senior/lead/management level ("${title.trim()}"); early-career IC search.`
+      return {
+        score: 20,
+        verdict: 'dealbreaker',
+        reasoning: `Pre-filtered without calling Claude. ${msg}`,
+        matched_skills: [],
+        gaps: [],
+        dealbreakers: [msg],
+        usage: {},
+        prescreened: true,
+      }
+    }
+  }
+
   for (const rule of RULES) {
     for (const re of rule.patterns) {
       if (re.test(haystack)) {
