@@ -1,0 +1,30 @@
+{
+  "name": "Jordan Example",
+  "contact": [
+    {"text": "Denver, CO | 555-010-0000 | "},
+    {"text": "jordan@example.com", "url": "mailto:jordan@example.com"},
+    {"text": " | "},
+    {"text": "linkedin.com/in/jordan-example", "url": "https://linkedin.com/in/jordan-example"}
+  ],
+  "format": {"font": "Garamond", "size": 10.5, "name_size": 18, "margin_lr_in": 0.6, "margin_tb_in": 0.5},
+  "experience": [
+    {"company": "Acme Logistics", "location": "Denver, CO", "title": "Operations Analyst", "dates": "Jun 2024 – Present", "bullets": [
+      "Built Python and SQL reports on order and labor data for three distribution centers, replacing manual weekly spreadsheets",
+      "Modeled pick-path changes in Excel with the site engineering team, cutting average travel per order in a pilot zone",
+      "Present weekly throughput and labor-productivity reviews to site managers and the regional operations lead"]},
+    {"company": "Summit Robotics", "location": "Boulder, CO", "title": "Engineering Intern", "dates": "May 2023 – Aug 2023", "bullets": [
+      "Wrote test procedures and ran acceptance tests on mobile robot prototypes, logging and triaging failures with the hardware team",
+      "Designed and 3D-printed sensor mounts in SolidWorks for field test units"]}
+  ],
+  "projects": [
+    {"company": "Warehouse Fleet-Sizing Model", "location": "Personal Project", "title": "Python, SimPy", "dates": "2025", "bullets": [
+      "Built a discrete-event simulation of a pick operation to estimate throughput and utilization across robot fleet sizes"]}
+  ],
+  "education": [
+    {"left": "University of Colorado Boulder", "right": "Boulder, CO", "left2": "B.S. Industrial Engineering", "right2": "May 2024"}
+  ],
+  "skills": [
+    {"label": "Analysis", "items": "Python, SQL, Excel, Power BI, SimPy"},
+    {"label": "Engineering", "items": "SolidWorks, test procedures, acceptance testing, root cause analysis"}
+  ]
+}

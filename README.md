@@ -8,10 +8,15 @@ A browser-only React app that searches job listings, scores each one against **y
 2. It pulls jobs from **Adzuna** and/or **LinkedIn** (via Apify).
 3. Each job is scored **0-100** by **Claude Haiku 4.5** with reasoning, matched skills, gaps, and dealbreakers.
 4. Results rank by fit. You can mark jobs applied, dismiss ones you're not interested in, and generate tailored resume bullets for strong matches.
+5. Found a posting somewhere else? **Add it by hand** (title, company, link, description) and it's scored the same way.
+6. **Send to Claude** copies a ready-made prompt for the [resume-tailor](#claude-handoff-resume-tailor-skill) skill, which builds a tailored one-page resume in Google Drive and updates your application tracker.
 
 ## Features
 
 - **Two job sources**: Adzuna (instant API) and LinkedIn (via Apify scraper). Use either or both.
+- **Multiple searches at once**: put one keyword query per line; each is searched separately and the results are merged and deduped.
+- **Manual jobs**: paste in postings from anywhere (career pages, referrals, email). They go through the same pre-filter and scoring, stay in your list across searches, and can be dismissed like any other job.
+- **Send to Claude**: one click copies a prompt with the full posting and its fit score, ready to paste into Claude Code for the resume-tailor skill.
 - **Smart scoring**: Claude scores each job against your resume + preferences.
 - **Pre-filter**: dealbreakers (senior/staff, academic, sales) are caught by regex before spending tokens. Customizable in `src/api/prescreen.js`.
 - **Parallel scoring**: jobs scored 5 at a time 
@@ -65,6 +70,11 @@ You need at minimum Adzuna + Anthropic. Apify is optional (for LinkedIn).
 
 ### Fill in `.env.local`
 
+```bash
+VITE_ADZUNA_APP_ID=your-adzuna-app-id
+VITE_ADZUNA_APP_KEY=your-adzuna-app-key
+VITE_ANTHROPIC_API_KEY=your-anthropic-key
+VITE_APIFY_TOKEN=your-apify-token   # optional, only for LinkedIn
 ```
 
 
@@ -81,6 +91,47 @@ Two ways your preferences persist:
 2. **Preferences**: edit the box (or your `preferences.local.txt`) with your location, experience level, dealbreakers, and target companies. This drives the scoring — the more specific, the better.
 3. **Filters**: set keywords, location, distance, result count, max age, work type (local/remote/both), and which source(s) to search.
 4. **Search & score**. Results rank by fit. Mark applied, dismiss, or tailor your resume per job.
+5. **Add a job by hand** (optional): open the "Add a job by hand" panel, fill in the job title and description (company, link and location are optional), and click **Score this job**. It joins the ranked list.
+6. **Send to Claude**: click it on any job card, then paste into Claude Code. See below.
+
+## Claude handoff (resume-tailor skill)
+
+Job Finder finds and ranks jobs. Building the actual resume happens in a Claude session running the **resume-tailor** skill, which uses Claude's Google Drive and Google Sheets connectors to:
+
+1. score your fit against your full master resume,
+2. build a tailored one-page resume as a Google Doc,
+3. review it like a recruiter and fix problems,
+4. update your master resume, and
+5. add or update the job in your application tracker sheet.
+
+**How to use it:**
+
+1. Click **Send to Claude** on a job card. A prompt is copied to your clipboard with the role, company, link, location, the full description, and Job Finder's quick score and gaps.
+2. Paste it into a Claude Code session (started in the job-finder folder for Option A, or anywhere for Option B; see Setup) and press enter. Claude asks before writing to your Drive.
+3. Claude replies with links to the new resume and the updated tracker.
+
+You can also paste the prompt into [claude.ai](https://claude.ai/new) if you've uploaded the skill there, though building the .docx resume needs Python and works most reliably in Claude Code.
+
+**Setup (once):**
+
+- The skill ships with this repo in `.claude/skills/resume-tailor/`. Pick one way to run it:
+  - **Option A: from the job-finder folder (nothing to install).** Start Claude Code in this folder (`cd job-finder && claude`) and the skill loads automatically. Paste Send to Claude prompts there.
+  - **Option B: from any folder.** Link the skill into your personal skills folder once, so it loads in every Claude Code session, wherever you start it:
+
+    ```bash
+    mkdir -p ~/.claude/skills
+    ln -s "$(pwd)/.claude/skills/resume-tailor" ~/.claude/skills/resume-tailor   # run from the job-finder folder
+    ```
+
+    It's a link, not a copy: `git pull` updates it, and both options share the same settings file. On Windows (no `ln -s`), copy the folder to `%USERPROFILE%\.claude\skills\resume-tailor` instead, and re-copy after updates. To undo, delete the link: `rm ~/.claude/skills/resume-tailor`.
+- On first use the skill asks for your details, creates a `Claude-Resumes` folder in your Drive with a master resume, and saves your settings to `.claude/skills/resume-tailor/profile.md`. That file and the skill's `personal/` folder are gitignored, so your contact details and resume specs never get committed.
+- Connect **Google Drive** (and **Google Sheets** for the tracker) in claude.ai → Settings → Connectors. Claude Code uses the same connectors when you're signed in with your Claude account.
+
+**Notes:**
+
+- Adzuna returns only a snippet of each description. The prompt tells Claude to open the posting link for the full text, so keep links on Adzuna jobs.
+- Job Finder never touches your Google account. All Drive and Sheets access goes through Claude's connectors, inside a session you can see and approve.
+- Application status lives in your tracker sheet. "Mark applied" in Job Finder is local to this browser; tell Claude "I applied to X" to update the tracker.
 
 ## Cost
 
@@ -96,6 +147,7 @@ Active daily use lands around $5-15/month total.
 - **Scoring rubric**: `src/api/claude.js` → `SCORING_SYSTEM`
 - **Pre-filter rules**: `src/api/prescreen.js` → edit/delete `RULES` to match your search
 - **LinkedIn Actor**: `src/api/apify.js` → `ACTOR_ID` (swap for a different Apify scraper if you prefer)
+- **Claude handoff prompt**: `src/api/handoff.js` → `buildClaudePrompt`
 
 ## Tech
 

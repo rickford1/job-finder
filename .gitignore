@@ -5,3 +5,8 @@ dist
 .env.*.local
 .DS_Store
 public/preferences.local.txt
+
+# resume-tailor skill: per-user private data
+.claude/skills/resume-tailor/profile.md
+.claude/skills/resume-tailor/personal/
+.claude/settings.local.json
